@@ -1,9 +1,7 @@
 [tools]
-node = "lts"
-bun = "latest"
-pnpm = "10"
-go = "1.24"
-"go:github.com/StackExchange/dnscontrol/v4" = "v4"
+node = "26.15.1"
+bun = "1.5.0"
+"github:DNSControl/dnscontrol" = "4.46.0"
 
 [env]
 _.file = ".env.local"

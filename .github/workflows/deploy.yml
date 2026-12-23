@@ -2,29 +2,57 @@ name: Deploy DNS
 
 on:
   push:
-    branches:
-      - main
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      allow_deletions:
+        description: Allow this run to delete live records
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-dns
+  cancel-in-progress: false
 
 jobs:
   deploy:
-    name: Build and Push
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    env:
-      PORKBUN_API_KEY: ${{ secrets.PORKBUN_API_KEY }}
-      PORKBUN_SECRET_KEY: ${{ secrets.PORKBUN_SECRET_KEY }}
-      CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+    timeout-minutes: 15
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
-      - name: Install mise
-        uses: jdx/mise-action@v2
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        with:
+          version: 2026.12.15
 
-      - name: Setup Bun
-        uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
 
-      - name: Install dependencies
-        run: bun install
+      - run: bun run validate
 
-      - name: Build and Push
+      - name: Preview
+        id: preview
+        run: .github/scripts/preview.sh
+        env:
+          CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+          PORKBUN_API_KEY: ${{ secrets.PORKBUN_API_KEY }}
+          PORKBUN_SECRET_KEY: ${{ secrets.PORKBUN_SECRET_KEY }}
+
+      - name: Stop on unapproved deletions
+        if: steps.preview.outputs.deletions != '0' && !inputs.allow_deletions
+        run: |
+          echo "::error::This push would delete live records. Check the preview, then run Deploy DNS manually with 'Allow this run to delete live records' ticked."
+          exit 1
+
+      - name: Push
+        if: steps.preview.outputs.corrections != '0'
         run: bun run push
+        env:
+          CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+          PORKBUN_API_KEY: ${{ secrets.PORKBUN_API_KEY }}
+          PORKBUN_SECRET_KEY: ${{ secrets.PORKBUN_SECRET_KEY }}

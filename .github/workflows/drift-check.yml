@@ -2,65 +2,47 @@ name: Weekly DNS Drift Check
 
 on:
   schedule:
-    - cron: '0 0 * * 0' # Every Sunday at midnight
-  workflow_dispatch: # Allow manual trigger
+    - cron: "17 3 * * 0"
+  workflow_dispatch:
 
 permissions:
-  issues: write
+  contents: read
+
+concurrency:
+  group: drift-check
+  cancel-in-progress: false
 
 jobs:
-  drift-check:
-    name: Check for Drift
+  drift:
     runs-on: ubuntu-latest
-    env:
-      PORKBUN_API_KEY: ${{ secrets.PORKBUN_API_KEY }}
-      PORKBUN_SECRET_KEY: ${{ secrets.PORKBUN_SECRET_KEY }}
-      CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
-      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      issues: write
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
-      - name: Install mise
-        uses: jdx/mise-action@v2
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        with:
+          version: 2026.12.15
 
-      - name: Setup Bun
-        uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
 
-      - name: Install dependencies
-        run: bun install
+      - name: Preview
+        id: preview
+        run: .github/scripts/preview.sh
+        env:
+          CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+          PORKBUN_API_KEY: ${{ secrets.PORKBUN_API_KEY }}
+          PORKBUN_SECRET_KEY: ${{ secrets.PORKBUN_SECRET_KEY }}
 
-      - name: Check for Drift
-        id: check
-        run: |
-          # Run preview and capture output
-          # We use 2>&1 to capture both stdout and stderr
-          OUTPUT=$(bun run preview 2>&1)
-          echo "$OUTPUT"
-          
-          if echo "$OUTPUT" | grep -q "0 corrections"; then
-            echo "drift=false" >> $GITHUB_OUTPUT
-          else
-            echo "drift=true" >> $GITHUB_OUTPUT
-          fi
-
-      - name: Create or Update Issue
-        if: steps.check.outputs.drift == 'true'
-        run: |
-          TITLE="DNS Drift Detected"
-          BODY="The weekly drift check detected differences between the configuration and real-world DNS records. Please review the [latest workflow run](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }})."
-          ASSIGNEE="t128n"
-          
-          # Check if an open issue already exists to avoid duplicates
-          EXISTING_ISSUE=$(gh issue list --search "$TITLE" --state open --json number --jq '.[0].number')
-          
-          if [ -z "$EXISTING_ISSUE" ]; then
-            echo "Creating new issue..."
-            gh issue create \
-              --title "$TITLE" \
-              --body "$BODY" \
-              --assignee "$ASSIGNEE"
-          else
-            echo "An open issue already exists: #$EXISTING_ISSUE. Updating with a comment..."
-            gh issue comment "$EXISTING_ISSUE" --body "Drift was detected again in the [latest run](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }})."
-          fi
+      - name: Update the drift issue
+        if: github.ref == 'refs/heads/main'
+        run: .github/scripts/drift-issue.sh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          CORRECTIONS: ${{ steps.preview.outputs.corrections }}
+          PREVIEW_FILE: ${{ steps.preview.outputs.file }}
