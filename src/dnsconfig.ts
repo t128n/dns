@@ -11,7 +11,7 @@ D("t128n.dev", REG_PORKBUN, DnsProvider(DSP_CF), DefaultTTL(300),
   CNAME("opencode-concise", "t128n.github.io."),
 
   // Google Search Console
-  TXT("@", "google-site-verification=M_zpWCYfVYKVDNjLYtP4KKHXCmdwHTc6A59TxEqMiOA", TTL(3600)),
+  TXT("@", "google-site-verification=M_zpWCYfVYKVDNjLYtP4KKHXCmdwHTc6A59TxEqMiOA"),
 
   ...protonMail({
     subdomain: "@",
