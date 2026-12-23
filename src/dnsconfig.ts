@@ -6,6 +6,10 @@ D("t128n.dev", REG_PORKBUN, DnsProvider(DSP_CF), DefaultTTL(300),
   ALIAS("@", "t128n-dev.pages.dev.", CF_PROXY_ON),
   CNAME("www", "@"),
 
+  // GitHub Pages project sites
+  CNAME("opencode-shelves", "t128n.github.io."),
+  CNAME("opencode-concise", "t128n.github.io."),
+
   ...protonMail({
     subdomain: "@",
     verification: "82b6e14e24e883e32af968aedff32813d40cf559",
