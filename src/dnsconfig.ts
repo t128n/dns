@@ -10,6 +10,9 @@ D("t128n.dev", REG_PORKBUN, DnsProvider(DSP_CF), DefaultTTL(300),
   CNAME("opencode-shelves", "t128n.github.io."),
   CNAME("opencode-concise", "t128n.github.io."),
 
+  // Google Search Console
+  TXT("@", "google-site-verification=M_zpWCYfVYKVDNjLYtP4KKHXCmdwHTc6A59TxEqMiOA", TTL(3600)),
+
   ...protonMail({
     subdomain: "@",
     verification: "82b6e14e24e883e32af968aedff32813d40cf559",
