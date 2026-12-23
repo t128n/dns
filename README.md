@@ -9,6 +9,12 @@ DNS configuration managed with DNSControl.
 `bun run preview`: Preview changes without applying them.
 `bun run push`: Apply changes to DNS providers.
 
+## CI
+
+- **Validate** runs `bun run validate` on every pull request, without credentials.
+- **Deploy DNS** validates, previews and pushes on every merge to `main`. It stops before pushing if the preview would delete live records. To allow that, run it manually and tick "Allow this run to delete live records".
+- **Weekly DNS Drift Check** compares the live zone with the config and keeps one "DNS Drift Detected" issue up to date. To run it manually, go to Actions → Weekly DNS Drift Check → Run workflow. It never changes the zone.
+
 ## Getting Started
 
 1. Clone repository

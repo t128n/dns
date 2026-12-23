@@ -3,7 +3,7 @@ repository:
   homepage: https://t128n.dev/
   private: false
   has_issues: true
-  has_pull_requests: false
+  has_pull_requests: true
   has_wiki: false
   has_downloads: false
   default_branch: main
